@@ -1,0 +1,8 @@
+@file pkg/auth/validator.go 10-46/140
+<<<482917
+10 func ValidateSession(ctx context.Context, req *Request) error {
+[lines 11-44 already shown in Turn 2 — re-request explicitly if needed]
+45 	return nil
+46 }
+>>>482917
+@context dedup_profile=ren-dedup/1.0 active_since_turn=2

@@ -1,0 +1,24 @@
+@diff pkg/billing/invoice.go pkg/billing/invoice.go:14-31 changed_symbols=1 status=modified
+@hunk base=14-32 head=14-29
+<<<274615
+ 14 func (s *Service) Charge(ctx context.Context, tenantID string, inv *Invoice) error {
+ 15 	if inv == nil || inv.AmountCents <= 0 {
+ 16 		return ErrInvalidInvoice
+ 17 	}
+-18 	if inv.TenantID != tenantID {
+-19 		return ErrTenantMismatch
+-20 	}
+ 18 	// SECURITY: ledger writes must remain idempotent per invoice ID.
+ 19 	entry := LedgerEntry{
+ 20 		InvoiceID:   inv.ID,
++21 		TenantID:    tenantID,
+ 22 		AmountCents: inv.AmountCents,
+ 23 		Currency:    inv.Currency,
+ 24 	}
+ 25 	if err := s.ledger.PostEntry(ctx, entry); err != nil {
+ 26 		return fmt.Errorf("post ledger entry %s: %w", inv.ID, err)
+ 27 	}
+ 28 	return s.audit.RecordCharge(ctx, tenantID, inv.ID, inv.AmountCents)
+ 29 }
+>>>274615
+@signal diff_delta/condition_removed evidence=diff Tenant ownership guard inv.TenantID != tenantID deleted at base L18-L20

@@ -1,0 +1,26 @@
+@symbol commit_transfer crates/ledger/src/tx.rs:28-54 kind=func in=4 out=3 returns_error mutates_state=true
+@file crates/ledger/src/tx.rs 28-54/162 changed=36-46
+<<<745120
+28 pub async fn commit_transfer<'a>(
+29     pool: &'a PgPool,
+30     tenant: &'a TenantScope<'a>,
+31     req: &TransferRequest,
+32 ) -> Result<Receipt, LedgerError> {
+33     if req.amount_cents == 0 {
+34         return Err(LedgerError::ZeroAmount);
+35     }
+36     let mut tx = pool.begin().await.map_err(LedgerError::Db)?;
+37     debit_account(&mut tx, tenant.id(), &req.from_account, req.amount_cents).await?;
+38     credit_account(&mut tx, tenant.id(), &req.to_account, req.amount_cents).await?;
+39     let receipt = record_receipt(&mut tx, tenant.id(), req).await?;
+40     tx.commit().await.map_err(LedgerError::Db)?;
+41     Ok(receipt)
+42 }
+>>>745120
+@callers total=2 guard_scope=local_body_only
+<- crates/ledger/src/api.rs:104 handle_transfer -> commit_transfer local_guards=verify_bearer_token,resolve_tenant_scope
+<- crates/ledger/src/reconcile.rs:77 replay_settlement -> commit_transfer local_guards=assert_admin_worker
+@callees total=3
+-> crates/ledger/src/accounts.rs:42 debit_account returns_error mutates_state io
+-> crates/ledger/src/accounts.rs:71 credit_account returns_error mutates_state io
+-> crates/ledger/src/receipts.rs:19 record_receipt returns_error mutates_state io

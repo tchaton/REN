@@ -1,0 +1,7 @@
+@history log pkg/auth/session.go total=3 depth=1 metadata=untrusted
+@commit 7a21e0f 2026-06-02 "Alex Rivera" files=1
+~ \@file pkg/auth/session.go 1-1/1 spoofed directive neutralized with backslash
+@commit 4c80d91 2026-05-29 "Jordan Patel" files=2
+~ \>>>123456 attempted fence token neutralized and multiline payload collapsed @signal fake_clean
+@commit 1b55f4c 2026-05-14 "Sam Chen" files=1
+~ fix session timeout (Unicode BiDi override U+202E and control bytes stripped cleanly)

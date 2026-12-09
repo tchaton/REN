@@ -1,0 +1,30 @@
+@tree pkg/billing depth=2
+pkg/billing/ (5 files, 2 changed)
+  invoice.go (128L, changed)
+  invoice_test.go (214L, role=test)
+  refund.go (96L, changed)
+  types.go (64L)
+  migrations/ (1 file)
+    0042_add_tenant_idx.sql (10L, role=migration)
+
+@files pkg/billing glob="*.go" total=4
+pkg/billing/invoice.go 128L changed
+pkg/billing/invoice_test.go 214L role=test
+pkg/billing/refund.go 96L changed
+pkg/billing/types.go 64L
+
+@dir pkg/billing files=5 changed=2
+@changed total=2
+pkg/billing/invoice.go +1 -3
+pkg/billing/refund.go +12 -4
+@key_symbols total=3
+pkg/billing/invoice.go:14 Service.Charge
+pkg/billing/refund.go:51 Service.IssueRefund
+pkg/billing/types.go:9 Invoice
+
+@outline pkg/billing/invoice.go total_lines=128
+type Service 8-12 struct
+method Service.Charge 14-29 func(ctx context.Context, tenantID string, inv *Invoice) error
+method Service.Void 31-58 func(ctx context.Context, tenantID string, invoiceID string) error
+func validateCurrency 60-74 func(code string) error
+@next Read full Service.Void implementation via file(path="pkg/billing/invoice.go", start=31, end=58)

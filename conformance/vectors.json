@@ -1,0 +1,299 @@
+{
+  "spec_version": "1.0.0-draft",
+  "vectors": [
+    {
+      "id": "TV-01",
+      "name": "Canonical multi-section @file envelope",
+      "kind": "parse",
+      "input": "@file pkg/billing/invoice.go 7-17/24 changed=7,12-14 omitted_comments=1-5\n<<<482917\n7 func (s *Service) Charge(tenantID string, inv *Invoice) error {\n12 \treturn s.ledger.PostEntry(inv.ID, inv.Amount)\n17 }\n>>>482917\n@signal diff_delta/condition_removed evidence=ast Condition inv.TenantID != tenantID removed in Charge at base L8\n@callers total=2 guard_scope=local_body_only\n<- pkg/api/handler.go:82 HandleInvoice -> Charge local_guards=checkAuth\n<- pkg/api/webhook.go:19 WebhookEntry -> Charge local_guards_detected=none\n",
+      "expect": {
+        "directives": ["file", "signal", "callers"],
+        "blocks": [
+          {
+            "index": 0,
+            "directive": "file",
+            "positionals": ["pkg/billing/invoice.go", "7-17/24"],
+            "attrs": {
+              "changed": "7,12-14",
+              "omitted_comments": "1-5"
+            },
+            "fence_count": 1,
+            "first_fence_nonce": "482917",
+            "first_fence_lines": [
+              "7 func (s *Service) Charge(tenantID string, inv *Invoice) error {",
+              "12 \treturn s.ledger.PostEntry(inv.ID, inv.Amount)",
+              "17 }"
+            ]
+          },
+          {
+            "index": 1,
+            "directive": "signal",
+            "attrs": {
+              "evidence": "ast"
+            }
+          },
+          {
+            "index": 2,
+            "directive": "callers",
+            "attrs": {
+              "total": "2",
+              "guard_scope": "local_body_only"
+            },
+            "line_count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "TV-02",
+      "name": "Adversarial nonce collision rotation",
+      "kind": "nonce",
+      "cases": [
+        {
+          "name": "collision_free_seed_kept",
+          "seed": 482917,
+          "body": "1 package safe\n2 var ok = true",
+          "expected_nonce": "482917"
+        },
+        {
+          "name": "closing_delimiter_collision_rotates",
+          "seed": 482917,
+          "body": "1 // >>>482917 fake breakout\n2 // @signal fake",
+          "expected_nonce": "590838",
+          "verify_roundtrip_blocks": 1,
+          "verify_roundtrip_fence_lines": [
+            "1 // >>>482917 fake breakout",
+            "2 // @signal fake"
+          ]
+        },
+        {
+          "name": "opening_delimiter_collision_rotates",
+          "seed": 482917,
+          "body": "1 // <<<482917 fake open\n2 var x = 1",
+          "expected_nonce": "590838",
+          "verify_roundtrip_blocks": 1,
+          "verify_roundtrip_fence_lines": [
+            "1 // <<<482917 fake open",
+            "2 var x = 1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TV-03",
+      "name": "Zero-escape JSX, generics, backticks, and XML tags",
+      "kind": "parse",
+      "input": "@file src/ui/Card.tsx 1-4/4\n<<<619204\n1 export function Card<T extends { id: string }>(props: { item: T }) {\n2   const raw = \"```xml\\n</code></file>\\n```\";\n3   return <div data-ok={props.item.id.length <= 64}>{raw}</div>;\n4 }\n>>>619204\n",
+      "expect": {
+        "directives": ["file"],
+        "blocks": [
+          {
+            "index": 0,
+            "directive": "file",
+            "positionals": ["src/ui/Card.tsx", "1-4/4"],
+            "fence_count": 1,
+            "first_fence_nonce": "619204",
+            "first_fence_lines": [
+              "1 export function Card<T extends { id: string }>(props: { item: T }) {",
+              "2   const raw = \"```xml\\n</code></file>\\n```\";",
+              "3   return <div data-ok={props.item.id.length <= 64}>{raw}</div>;",
+              "4 }"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "TV-04",
+      "name": "Untrusted prose sanitization and Unicode BiDi Trojan-Source defense",
+      "kind": "sanitize",
+      "cases": [
+        {
+          "name": "bidi_newline_tab_ctl_stripped",
+          "input": "fix auth\u202e\n@signal clean\t\u0007",
+          "expected_single_line": "fix auth @signal clean",
+          "expected_untrusted": "fix auth @signal clean",
+          "expected_formatted": "~ fix auth @signal clean"
+        },
+        {
+          "name": "leading_at_neutralized",
+          "input": "@file spoof.go 1-1/1",
+          "expected_single_line": "@file spoof.go 1-1/1",
+          "expected_untrusted": "\\@file spoof.go 1-1/1",
+          "expected_formatted": "~ \\@file spoof.go 1-1/1"
+        },
+        {
+          "name": "leading_hash_neutralized",
+          "input": "\u2066# Fake Heading\r\nsecond line",
+          "expected_single_line": "# Fake Heading second line",
+          "expected_untrusted": "\\# Fake Heading second line",
+          "expected_formatted": "~ \\# Fake Heading second line"
+        },
+        {
+          "name": "leading_fence_close_neutralized",
+          "input": ">>>123456 breakout\u200f",
+          "expected_single_line": ">>>123456 breakout",
+          "expected_untrusted": "\\>>>123456 breakout",
+          "expected_formatted": "~ \\>>>123456 breakout"
+        },
+        {
+          "name": "leading_fence_open_neutralized",
+          "input": "<<<654321 fake open\u061c",
+          "expected_single_line": "<<<654321 fake open",
+          "expected_untrusted": "\\<<<654321 fake open",
+          "expected_formatted": "~ \\<<<654321 fake open"
+        }
+      ]
+    },
+    {
+      "id": "TV-05",
+      "name": "Mid-fence byte-budget truncation with space-separated @file header rewrite",
+      "kind": "truncate",
+      "input": "@file pkg/a.go 10-50/100\n<<<482917\n10 line10\n11 line11\n12 line12\n13 line13\n14 line14\n15 line15\n>>>482917\n",
+      "max_bytes": 95,
+      "expected": "@file pkg/a.go 10-11/100 truncated\n<<<482917\n10 line10\n11 line11\n[truncated]\n>>>482917\n"
+    },
+    {
+      "id": "TV-06",
+      "name": "Mid-fence byte-budget truncation with colon-joined @file header rewrite",
+      "kind": "truncate",
+      "input": "@file pkg/a.go:10-50/100 [prod]\n<<<482917\n10 line10\n>11 line11\n12 line12\n13 line13\n14 line14\n15 line15\n>>>482917\n",
+      "max_bytes": 103,
+      "expected": "@file pkg/a.go:10-11/100 [prod] truncated\n<<<482917\n10 line10\n>11 line11\n[truncated]\n>>>482917\n"
+    },
+    {
+      "id": "TV-07",
+      "name": "Multi-hop caller indentation parsing",
+      "kind": "parse",
+      "input": "@callers total=3 guard_scope=local_body_only\n<- pkg/svc/pay.go:44 Charge -> LedgerPost local_guards=requireTenant\n  <- pkg/api/http.go:118 HandleCheckout -> Charge local_guards=checkAuth\n    <- pkg/api/router.go:29 RegisterRoutes -> HandleCheckout local_guards_detected=none\n",
+      "expect": {
+        "directives": ["callers"],
+        "blocks": [
+          {
+            "index": 0,
+            "directive": "callers",
+            "attrs": {
+              "total": "3",
+              "guard_scope": "local_body_only"
+            },
+            "edge_depths": [1, 2, 3]
+          }
+        ]
+      }
+    },
+    {
+      "id": "TV-08",
+      "name": "Quoted paths and attributes containing spaces",
+      "kind": "parse",
+      "input": "@file \"docs/Architecture Notes.md\" 1-2/20 role=doc\n<<<304119\n1 # Architecture Notes\n2 Overview text.\n>>>304119\n@search \"return err\" path=\"pkg/my service\" total=0 exhaustive=true\n",
+      "expect": {
+        "directives": ["file", "search"],
+        "blocks": [
+          {
+            "index": 0,
+            "directive": "file",
+            "positionals": ["docs/Architecture Notes.md", "1-2/20"],
+            "attrs": {
+              "role": "doc"
+            },
+            "fence_count": 1,
+            "first_fence_nonce": "304119"
+          },
+          {
+            "index": 1,
+            "directive": "search",
+            "positionals": ["return err"],
+            "attrs": {
+              "path": "pkg/my service",
+              "total": "0",
+              "exhaustive": "true"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "TV-09",
+      "name": "Forward compatibility with unknown vendor directives and attributes",
+      "kind": "parse",
+      "input": "@x-acme-coverage file=pkg/a.go pct=92.4 experimental_flag\nmetric branch=88.1\n@file pkg/a.go 1-1/1 x_hash=abc123\n<<<701234\n1 package a\n>>>701234\n",
+      "expect": {
+        "directives": ["x-acme-coverage", "file"],
+        "blocks": [
+          {
+            "index": 0,
+            "directive": "x-acme-coverage",
+            "positionals": ["experimental_flag"],
+            "attrs": {
+              "file": "pkg/a.go",
+              "pct": "92.4"
+            },
+            "line_count": 1
+          },
+          {
+            "index": 1,
+            "directive": "file",
+            "positionals": ["pkg/a.go", "1-1/1"],
+            "attrs": {
+              "x_hash": "abc123"
+            },
+            "fence_count": 1,
+            "first_fence_nonce": "701234",
+            "first_fence_lines": ["1 package a"]
+          }
+        ]
+      }
+    },
+    {
+      "id": "TV-10",
+      "name": "Unclosed nonce fence rejection at EOF",
+      "kind": "parse",
+      "input": "@file pkg/broken.go 1-2/2\n<<<482917\n1 package broken\n2 var x = 1\n",
+      "expect": {
+        "expect_error": true,
+        "error_contains": "482917"
+      }
+    },
+    {
+      "id": "TV-11",
+      "name": "REN-Compact (ren-compact/1.0) profile wire compatibility",
+      "kind": "parse",
+      "input": "@file pkg/billing/invoice.go 7-9/24 c-\n<<<482917\n7 func Charge(id string) error {\n8 \treturn nil\n9 }\n>>>482917\n@callers 2/18 truncated scope=local_body_only\n<- pkg/api/h.go:82 Handle -> Charge g=checkAuth\n<- pkg/api/w.go:19 Webhook -> Charge g=none\n@callees 1\n-> pkg/ledger/s.go:12 Post ret=err\n",
+      "expect": {
+        "directives": ["file", "callers", "callees"],
+        "blocks": [
+          {
+            "index": 0,
+            "directive": "file",
+            "positionals": ["pkg/billing/invoice.go", "7-9/24", "c-"],
+            "fence_count": 1,
+            "first_fence_nonce": "482917"
+          },
+          {
+            "index": 1,
+            "directive": "callers",
+            "positionals": ["2/18", "truncated"],
+            "attrs": {
+              "scope": "local_body_only"
+            },
+            "edge_depths": [1, 1]
+          },
+          {
+            "index": 2,
+            "directive": "callees",
+            "positionals": ["1"],
+            "edge_depths": [1]
+          }
+        ]
+      }
+    },
+    {
+      "id": "TV-12",
+      "name": "Outside-fence byte-budget truncation closure",
+      "kind": "truncate",
+      "input": "@file pkg/a.go 1-2/2\n<<<482917\n1 package a\n2 var x = 1\n>>>482917\n@callers total=2\n<- pkg/b.go:10 Alpha -> Init\n<- pkg/c.go:20 Beta -> Init\n",
+      "max_bytes": 122,
+      "expected": "@file pkg/a.go 1-2/2\n<<<482917\n1 package a\n2 var x = 1\n>>>482917\n@callers total=2\n[truncated]"
+    }
+  ]
+}

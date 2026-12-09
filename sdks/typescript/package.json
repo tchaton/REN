@@ -1,0 +1,33 @@
+{
+  "name": "@ren-spec/core",
+  "version": "1.0.0-draft.1",
+  "description": "Zero-dependency reference parser, nonce emitter, sanitizer, truncator, and dedup ledger for Repository Evidence Notation (REN v1.0 / sREN).",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.mjs"
+    }
+  },
+  "main": "./src/index.mjs",
+  "types": "./src/index.d.ts",
+  "files": [
+    "src/index.mjs",
+    "src/index.d.ts"
+  ],
+  "scripts": {
+    "test": "node --test test/conformance.test.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "ren",
+    "sren",
+    "llm",
+    "agents",
+    "code-review",
+    "wire-format"
+  ]
+}

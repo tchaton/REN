@@ -1,0 +1,27 @@
+@file src/components/AuditCard.tsx 1-24/24 changed=10-17
+<<<619204
+1 import React from "react";
+2 
+3 export interface Identifiable {
+4   id: string;
+5   severity: "low" | "medium" | "high";
+6 }
+7 
+8 export function AuditCard<T extends Identifiable>(props: {
+9   item: T;
+10   maxPreviewChars?: number;
+11   onSelect: (id: string) => void;
+12 }) {
+13   const limit = props.maxPreviewChars ?? 64;
+14   const sampleFence = "```xml\n</code></file>\n```";
+15   const isCompact = props.item.id.length <= limit && limit >= 16;
+16   const badge = `id=${props.item.id} (${props.item.severity})`;
+17   return (
+18     <article className="audit-card" data-compact={isCompact} onClick={() => props.onSelect(props.item.id)}>
+19       <header><strong>{badge}</strong></header>
+20       <pre>{sampleFence}</pre>
+21     </article>
+22   );
+23 }
+>>>619204
+@related test=src/components/AuditCard.test.tsx

@@ -1,0 +1,55 @@
+@file migrations/0042_add_tenant_idx.sql 1-10/10 role=migration changed=1-10
+<<<852391
+1 -- Add composite index for tenant-scoped invoice lookups without blocking writes.
+2 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_invoices_tenant_status
+3     ON billing.invoices (tenant_id, status, created_at DESC)
+4     WHERE archived_at IS NULL;
+>>>852391
+
+@file infra/iam/policy.tf 1-18/48 role=infra changed=7-14
+<<<852391
+1 data "aws_iam_policy_document" "ledger_worker" {
+2   statement {
+3     sid       = "ReadInvoiceQueue"
+4     effect    = "Allow"
+5     actions   = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"]
+6     resources = [aws_sqs_queue.invoices.arn]
+7   }
+8   statement {
+9     sid       = "DecryptLedgerKmsKey"
+10     effect    = "Allow"
+11     actions   = ["kms:Decrypt"]
+12     resources = [aws_kms_key.ledger.arn]
+13   }
+14 }
+>>>852391
+
+@file deploy/k8s/worker.yaml 1-17/52 role=config changed=10-16
+<<<852391
+1 apiVersion: apps/v1
+2 kind: Deployment
+3 metadata:
+4   name: ledger-worker
+5   namespace: billing
+6 spec:
+7   replicas: 3
+8   template:
+9     spec:
+10       serviceAccountName: ledger-worker
+11       containers:
+12         - name: worker
+13           image: ghcr.io/acme-corp/ledger-worker:1.4.2
+14           securityContext:
+15             readOnlyRootFilesystem: true
+16             runAsNonRoot: true
+>>>852391
+
+@file scripts/rotate-keys.sh 1-11/24 role=ci
+<<<852391
+1 #!/usr/bin/env bash
+2 set -euo pipefail
+3 
+4 KEY_ALIAS="${1:?usage: rotate-keys.sh <key-alias>}"
+5 echo "Rotating signing key for alias: ${KEY_ALIAS}"
+6 aws kms enable-key-rotation --key-id "alias/${KEY_ALIAS}"
+>>>852391

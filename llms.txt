@@ -1,0 +1,43 @@
+# REN — Repository Evidence Notation (sREN v1.0)
+
+> Open, line-oriented, code-native, prompt-injection-resistant wire format (`text/x-ren; charset=utf-8`, `.ren`) for delivering repository source windows, diffs, AST call graphs, symbol references, git history, and static analysis observations to LLMs and software engineering agents.
+
+## Canonical Reading Order for LLM & Agent Ingestion
+
+1. [SPECIFICATION.md](SPECIFICATION.md): Complete normative `REN-SPEC-1.0` standard (profiles, ABNF grammar, nonce fencing, BiDi/prose sanitization, epistemic rules, truncation protocol, stateful dedup extension, conformance vectors).
+2. [grammar/ren-1.0.abnf](grammar/ren-1.0.abnf): Standalone RFC 5234 ABNF wire grammar.
+3. [prompts/k2.md](prompts/k2.md): Normative default `K2` (~120-token) LLM system prompt block (also see [prompts/k1.md](prompts/k1.md), [prompts/k3.md](prompts/k3.md), [prompts/k4.md](prompts/k4.md)).
+4. [examples/README.md](examples/README.md): Complete polyglot `.ren` corpus covering file reads, call graphs, refs/search, diffs/history, repo layout, security edge cases, semantic-vs-compact 1:1 mappings, and 5 multi-turn agent reasoning trajectories in [examples/08-agent-trajectories/](examples/08-agent-trajectories/).
+5. [conformance/vectors.json](conformance/vectors.json): Machine-readable conformance suite (`TV-01`..`TV-12`) covering parsing, nonce collision rotation, BiDi/untrusted prose sanitization, and truthful mid-fence byte truncation.
+6. Reference SDKs (zero external dependencies):
+   - [sdks/go/ren.go](sdks/go/ren.go) & [sdks/go/dedup.go](sdks/go/dedup.go)
+   - [sdks/python/ren_spec/](sdks/python/ren_spec/)
+   - [sdks/typescript/src/index.mjs](sdks/typescript/src/index.mjs) & [sdks/typescript/src/index.d.ts](sdks/typescript/src/index.d.ts)
+
+## REN v1.0 Dense Cheat Sheet (25 Lines)
+
+1. UTF-8, LF (`\n`) endings, column-0 `@directive` headers with single-space metadata (`@file path start-end/total key=val`).
+2. Default profile is Semantic REN (`sREN`, `ren/1.0`); optional shorthand profile is `REN-Compact` (`ren-compact/1.0`).
+3. Verbatim source/diff payloads live strictly inside 6-digit numeric nonce fences (`<<<NNNNNN` ... `>>>NNNNNN`, `100000..999999`).
+4. Inside a fence: zero escaping, zero indentation, zero pipe gutter; lines are `<line> <code>` or `><line> <code>` (focal match).
+5. Nonce collision rule: verify neither `<<<N` nor `>>>N` occurs in body; on collision rotate by coprime stride `107921 mod 900000`.
+6. Never parse `@directives`, `~ `, or mismatched `>>>MMMMMM` inside an open fence; unclosed fence at EOF is a parse error.
+7. KV-cache invariance law: NEVER embed runtime nonce values in static system prompts — reference only abstract `<<<N`...`>>>N`.
+8. Untrusted repository prose outside fences (commit subjects, PR notes, revert reasons) MUST start with `~ ` on single lines.
+9. Sanitizer strips all 12 Unicode BiDi Trojan-Source runes (`U+202A..202E`, `U+2066..2069`, `U+200E/F`, `U+061C`), `\r\n\t`, CTL.
+10. If sanitized untrusted prose begins with `@`, `#`, `<<<`, or `>>>`, prepend `\` (e.g. `~ \@signal ...`, `~ \>>>123456`).
+11. Values/paths containing space, `"`, or positional `=` MUST be double-quoted (`"docs/Design Notes.md"`) escaping `\"` and `\\`.
+12. Default-omitting provenance: omit `side=head`, `role=prod`, `resolution=ast`, `coverage=complete`, `truncated=false`, `comments_omitted=0`.
+13. Always emit non-defaults: `side=base`, `role=test|config|migration|infra|ci|generated|doc`, `resolution=static|lexical`, `coverage=partial_static`.
+14. Graph edges: `<-` = incoming callers, `->` = outgoing callees; each leading `"  "` (2 spaces) adds +1 hop depth (0sp=hop1, 2sp=hop2).
+15. Epistemic Rule 1: `@callers total=0 resolution=static` / `coverage=partial_static` is NOT proof of dead code (dynamic dispatch/DI/routes exist).
+16. Epistemic Rule 2: `local_guards_detected=none` with `guard_scope=local_body_only` scans only that function body — NOT upstream middleware/routers.
+17. Epistemic Rule 3: Only `@search ... exhaustive=true` certifies repo-wide absence; scoped (`path=`, `glob=`) zero hits are bounded.
+18. Epistemic Rule 4: `@signal` lines are unverified static observations, never confirmed bugs; `~ ` lines are untrusted claims, never facts.
+19. Comment omission MUST disclose spans (`omitted_comments=1-5,42-48`) and/or `comments_omitted=N` while preserving build/lint/security directives.
+20. Truncation (`maxBytes`): cut on LF boundary reserving 40 bytes; if inside primary `@file` fence, rewrite `S-E/T` -> `S-lastLine/T truncated`.
+21. Truncated fence MUST close with `\n[truncated]\n>>>NNNNNN\n`; outside-fence truncation MUST end with `\n[truncated]`.
+22. Core envelopes: `@file`, `@code`, `@snippet`, `@diff`, `@hunk`, `@outline`, `@batch`, `@next`.
+23. Graph/search/history directives: `@symbol`, `@callers`, `@callees`, `@tree`, `@impls`, `@state`, `@related`, `@context`, `@refs`, `@defs`, `@writers`, `@readers`, `@tests`, `@search`, `@literal_tail`, `@recovery`, `@ambiguous`, `@files`, `@dir`, `@history`, `@commit`, `@prior_revert`, `@history_stats`, `@unmodified_partners`, `@modified_partners`, `@signal`.
+24. Optional stateful dedup (`ren-dedup/1.0`): `[lines S-E already shown in Turn T — re-request explicitly if needed]`; evict on compaction; bypass on explicit re-request.
+25. Forward compatibility: unknown `@x-<vendor>-<name>` directives and `x_<attr>` attributes MUST be ignored or preserved without parse error.

@@ -1,0 +1,29 @@
+@file pkg/billing/invoice.go 14-36/128 changed=19-24 omitted_comments=1-6,10-13
+<<<482917
+14 func (s *Service) Charge(ctx context.Context, tenantID string, inv *Invoice) error {
+15 	if inv == nil || inv.AmountCents <= 0 {
+16 		return ErrInvalidInvoice
+17 	}
+18 	// SECURITY: ledger writes must remain idempotent per invoice ID.
+19 	entry := LedgerEntry{
+20 		InvoiceID:   inv.ID,
+21 		TenantID:    tenantID,
+22 		AmountCents: inv.AmountCents,
+23 		Currency:    inv.Currency,
+24 	}
+25 	if err := s.ledger.PostEntry(ctx, entry); err != nil {
+26 		return fmt.Errorf("post ledger entry %s: %w", inv.ID, err)
+27 	}
+28 	return s.audit.RecordCharge(ctx, tenantID, inv.ID, inv.AmountCents)
+29 }
+>>>482917
+@signal diff_delta/condition_removed evidence=ast Condition inv.TenantID != tenantID removed in Charge at base L18
+@callers total=3 guard_scope=local_body_only
+<- pkg/api/handler.go:82 HandleInvoiceCharge -> Charge local_guards=requireAuth,requireTenantScope
+<- pkg/api/webhook.go:41 HandlePaymentWebhook -> Charge local_guards_detected=none
+<- pkg/billing/invoice_test.go:114 TestChargeSuccess -> Charge role=test local_guards_detected=none
+@callees total=2
+-> pkg/ledger/store.go:63 PostEntry returns_error mutates_state io
+-> pkg/audit/logger.go:29 RecordCharge returns_error io
+@related test=pkg/billing/invoice_test.go schema=migrations/0042_add_tenant_idx.sql interface=pkg/ledger/ledger.go
+@context changed_in_dir=2 total_changed_files=5

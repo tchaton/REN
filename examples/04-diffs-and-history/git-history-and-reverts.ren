@@ -1,0 +1,13 @@
+@history why pkg/billing/invoice.go side=base blamed=18-20 total=3 depth=2 metadata=untrusted
+@commit 9f42b1c 2026-04-11 "Maya Lin" files=4
+~ billing: enforce invoice tenant ownership before posting ledger entries
+@commit 6d08e2a 2026-02-03 "Devon Brooks" files=2
+~ billing: add idempotent ledger entry wrapper for invoice charges
+@prior_revert c31ab90 2026-03-19 reverts=5a77c01
+~ Revert "billing: skip tenant check for internal batch worker" — caused cross-tenant replay in staging
+@history_stats commits=18 span=14m fix_commits=6 reverts=1 authors=5
+@unmodified_partners total=2
+pkg/billing/invoice_test.go co_change_rate=0.89
+pkg/api/webhook.go co_change_rate=0.72
+@modified_partners total=1
+pkg/ledger/store.go co_change_rate=0.81

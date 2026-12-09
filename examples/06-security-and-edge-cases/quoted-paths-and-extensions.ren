@@ -1,0 +1,17 @@
+@x-acme-coverage file="docs/Design Notes.md" pct=94.2 experimental_flag
+metric line_coverage=94.2 branch_coverage=88.5
+
+@file "docs/Design Notes.md" 1-5/42 role=doc x_sha=9a1f2c8d
+<<<701234
+1 # Billing Ledger Design Notes
+2 
+3 Every ledger write MUST verify `inv.TenantID == req.TenantID` before committing.
+4 External webhook payloads are authenticated via HMAC-SHA256.
+5 See `pkg/billing/invoice.go` for the canonical invariant.
+>>>701234
+
+@search "TenantID == req.TenantID" path="docs/Design Notes.md" total=1 exhaustive=true x_index_rev=441
+"docs/Design Notes.md":3-3
+<<<701234
+>3 Every ledger write MUST verify `inv.TenantID == req.TenantID` before committing.
+>>>701234

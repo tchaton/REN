@@ -1,0 +1,43 @@
+@refs TenantQuota.MaxRequestsPerMin defs=1 writes=2 reads=2 tests=1 total=6 exhaustive=true
+@defs total=1
+pkg/ratelimit/quota.go:12 TenantQuota
+<<<409128
+11 type TenantQuota struct {
+>12 	MaxRequestsPerMin int
+13 	BurstSize         int
+14 }
+>>>409128
+@writers total=2
+pkg/ratelimit/loader.go:48 loadQuotaFromEnv
+<<<409128
+47 	q := TenantQuota{
+>48 		MaxRequestsPerMin: cfg.DefaultRPM,
+49 		BurstSize:         cfg.DefaultBurst,
+50 	}
+>>>409128
+pkg/admin/tenants.go:91 UpdateTenantLimits
+<<<409128
+90 	if req.RPM > 0 {
+>91 		quota.MaxRequestsPerMin = req.RPM
+92 	}
+>>>409128
+@readers total=2
+pkg/ratelimit/limiter.go:34 Allow
+<<<409128
+33 	windowCap := quota.MaxRequestsPerMin
+>34 	if count >= windowCap {
+35 		return false, ErrRateLimited
+36 	}
+>>>409128
+pkg/metrics/export.go:67 ExportQuotaGauges
+<<<409128
+>67 	g.Set(float64(quota.MaxRequestsPerMin))
+>>>409128
+@tests total=1
+pkg/ratelimit/limiter_test.go:29 TestLimiterRespectsRPM role=test
+<<<409128
+28 	lim := NewLimiter(TenantQuota{
+>29 		MaxRequestsPerMin: 5,
+30 		BurstSize:         2,
+31 	})
+>>>409128

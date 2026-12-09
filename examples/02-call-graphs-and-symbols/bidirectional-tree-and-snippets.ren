@@ -1,0 +1,28 @@
+@symbol authorizeRefund src/main/java/com/acme/payments/CheckoutService.java:88-119 kind=method in=2 out=3 returns_error mutates_state=true
+@tree callers=2 guard_scope=local_body_only callees=3
+<- src/main/java/com/acme/payments/RefundController.java:52 postRefund -> authorizeRefund local_guards=requireRole
+  <- src/main/java/com/acme/payments/HttpServer.java:29 mountRoutes -> postRefund local_guards=jwtAuthFilter
+<- src/main/java/com/acme/payments/DisputeWorker.java:75 handleChargeback -> authorizeRefund local_guards_detected=none
+-> src/main/java/com/acme/payments/LedgerClient.java:140 reserveFunds returns_error mutates_state io
+-> src/main/java/com/acme/payments/FraudPolicy.java:61 evaluateVelocity returns_error
+-> src/main/java/com/acme/payments/Metrics.java:33 incrementRefundCounter external
+
+@snippet src/main/java/com/acme/payments/RefundController.java:49-56 postRefund
+<<<519823
+49 @PostMapping("/v1/refunds")
+50 public ResponseEntity<RefundReceipt> postRefund(Principal user, @RequestBody RefundReq req) {
+51     requireRole(user, "BILLING_ADMIN");
+>52     RefundReceipt receipt = checkoutService.authorizeRefund(req.tenantId(), req.orderId(), req.amountCents());
+53     return ResponseEntity.ok(receipt);
+54 }
+>>>519823
+
+@snippet src/main/java/com/acme/payments/DisputeWorker.java:71-78 handleChargeback
+<<<519823
+71 public void handleChargeback(ChargebackEvent ev) {
+72     if (ev.isDuplicate()) {
+73         return;
+74     }
+>75     checkoutService.authorizeRefund(ev.tenantId(), ev.orderId(), ev.disputedCents());
+76 }
+>>>519823

@@ -1,0 +1,134 @@
+; ============================================================================
+; Repository Evidence Notation (REN) v1.0 — Formal Wire Grammar (RFC 5234 ABNF)
+; Document ID: REN-SPEC-1.0
+; Media Type:  text/x-ren; charset=utf-8
+; Profiles:    semantic (ren/1.0, default) | compact (ren-compact/1.0)
+; License:     Apache-2.0
+; ============================================================================
+;
+; Core RFC 5234 rules referenced below:
+;   DIGIT  = %x30-39        ; 0-9
+;   DQUOTE = %x22           ; "
+;   HTAB   = %x09           ; horizontal tab
+;   LF     = %x0A           ; linefeed (mandatory structural terminator)
+;   SP     = %x20           ; ASCII space
+;
+; Encoding:
+;   UTF-8 without BOM (RFC 3629). `utf8-non-ascii` denotes any valid multi-byte
+;   UTF-8 scalar sequence (%x80-10FFFF). For `safe-char`, the 12 Unicode BiDi
+;   control runes (U+202A..U+202E, U+2066..U+2069, U+200E, U+200F, U+061C)
+;   MUST be excluded.
+
+; --- Top-Level Document & Blocks --------------------------------------------
+
+document          = *( block / blank-line )
+
+block             = directive-line *( body-line / nonce-fence / sub-block )
+
+directive-line    = "@" directive-name *( SP header-token ) LF
+sub-block         = directive-line *( body-line / nonce-fence )
+
+directive-name    = lcalpha *( lcalpha / DIGIT / "_" / "-" )
+header-token      = attr / positional-arg
+
+; --- Header Attributes & Positional Arguments -------------------------------
+
+attr              = attr-key "=" attr-val
+attr-key          = lcalpha *( lcalpha / DIGIT / "_" / "-" )
+attr-val          = quoted-val / bare-val
+
+quoted-val        = DQUOTE *( qchar / escaped-char ) DQUOTE
+escaped-char      = "\" ( DQUOTE / "\" )
+qchar             = %x20-21 / %x23-5B / %x5D-7E / utf8-non-ascii
+
+; bare-val contains no SP, DQUOTE, or ASCII control characters
+bare-val          = 1*( %x21 / %x23-7E / utf8-non-ascii )
+
+positional-arg    = quoted-val / bare-val
+
+; --- Non-Fenced Structural Body Lines ---------------------------------------
+
+body-line         = untrusted-line
+                  / edge-incoming
+                  / edge-outgoing
+                  / structured-row
+                  / truncation-mark
+
+; Untrusted repository prose (commit subjects, PR notes, revert reasons).
+; Producers MUST sanitize BiDi/CTL/newlines and prepend "\" if the sanitized
+; string begins with "@", "#", "<<<", or ">>>".
+untrusted-line    = "~ " *safe-char LF
+
+; Byte-budget truncation marker (may appear inside a fence before nonce-close
+; or as the final line outside a fence).
+truncation-mark   = "[truncated]" LF
+
+; Call-graph edges: each leading pair of ASCII spaces ("  ") adds +1 hop depth.
+;   0 spaces = hop 1 (direct caller/callee)
+;   2 spaces = hop 2
+;   4 spaces = hop 3
+edge-incoming     = *( "  " ) "<- " edge-body LF
+edge-outgoing     = *( "  " ) "-> " edge-body LF
+edge-body         = 1*( %x20-7E / utf8-non-ascii )
+
+; Structured non-fenced row (file list row, outline entry, ref coordinate, etc.)
+; MUST NOT begin with "@", "<<<" nonce6, ">>>" nonce6, or "~ ".
+structured-row    = non-special-start *( %x20-7E / utf8-non-ascii ) LF
+non-special-start = %x21-3B / %x3D / %x3F / %x41-7D / %x7F / utf8-non-ascii
+
+; --- Collision-Verified Nonce Fences ----------------------------------------
+
+; All verbatim source windows, snippets, and diff hunks MUST be wrapped in a
+; 6-digit numeric nonce fence whose opening and closing nonces match identically
+; and do not collide with any substring "<<<" nonce6 or ">>>" nonce6 in body.
+nonce-fence       = nonce-open *( fence-body-line ) [ truncation-mark ] nonce-close
+nonce-open        = "<<<" nonce6 LF
+nonce-close       = ">>>" nonce6 LF              ; MUST equal opening nonce6
+nonce6            = %x31-39 5DIGIT               ; decimal 100000..999999
+
+fence-body-line   = source-line / diff-line / dedup-elision / raw-fence-line
+
+; Verbatim numbered source line; optional leading ">" marks focal/matched line.
+source-line       = [ ">" ] pos-int SP *raw-char LF
+
+; Unified diff line inside @diff / @hunk nonce fence.
+diff-line         = ( "+" / "-" / SP ) [ pos-int ] SP *raw-char LF
+
+; Optional ren-dedup/1.0 interior elision marker for active unmodified spans.
+dedup-elision     = "[lines " pos-int "-" pos-int " already shown in Turn "
+                    pos-int " " %xE2.80.94 " re-request explicitly if needed]" LF
+                  / "[line " pos-int " already shown in Turn "
+                    pos-int " " %xE2.80.94 " re-request explicitly if needed]" LF
+
+; Any other opaque line inside a fence (MUST NOT equal nonce-close).
+raw-fence-line    = *raw-char LF
+
+; --- Coordinates, Windows & Spans -------------------------------------------
+
+coord             = path [ ":" line-span ]
+window            = pos-int "-" pos-int "/" pos-int
+line-span         = pos-int [ "-" pos-int ]
+span-list         = line-span *( "," line-span ) [ ",+" pos-int ]
+
+path              = quoted-val / bare-path
+bare-path         = 1*( %x21 / %x23-39 / %x3B-7E / utf8-non-ascii )
+
+; --- Lexical Primitives -----------------------------------------------------
+
+pos-int           = %x31-39 *DIGIT
+lcalpha           = %x61-7A
+safe-char         = %x20-7E / utf8-non-ascii     ; excludes CTL and 12 BiDi runes
+raw-char          = HTAB / %x20-7E / utf8-non-ascii
+blank-line        = LF
+
+; UTF-8 multi-byte character definition (RFC 3629 Section 4)
+utf8-non-ascii    = utf8-2 / utf8-3 / utf8-4
+utf8-2            = %xC2-DF utf8-tail
+utf8-3            = %xE0 %xA0-BF utf8-tail
+                  / %xE1-EC 2( utf8-tail )
+                  / %xED %x80-9F utf8-tail
+                  / %xEE-EF 2( utf8-tail )
+utf8-4            = %xF0 %x90-BF 2( utf8-tail )
+                  / %xF1-F3 3( utf8-tail )
+                  / %xF4 %x80-8F 2( utf8-tail )
+utf8-tail         = %x80-BF

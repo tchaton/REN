@@ -1,0 +1,40 @@
+@file services/orders/repo.py 22-41/118 side=base
+<<<317409
+22 def list_pending_orders(conn, tenant_id: str, limit: int = 50) -> list[dict]:
+23     if not tenant_id:
+24         raise ValueError("tenant_id is required")
+25     sql = """
+26         SELECT id, status, total_cents
+27         FROM orders
+28         WHERE tenant_id = %s AND status = 'pending'
+29         ORDER BY created_at ASC
+30         LIMIT %s
+31     """
+32     with conn.cursor() as cur:
+33         cur.execute(sql, (tenant_id, min(limit, 200)))
+34         return [dict(row) for row in cur.fetchall()]
+>>>317409
+
+@file services/orders/repo.py 22-39/116 changed=22-34
+<<<317409
+22 def list_pending_orders(conn, tenant_id: str | None, limit: int = 50) -> list[dict]:
+23     sql = """
+24         SELECT id, status, total_cents
+25         FROM orders
+26         WHERE (%s IS NULL OR tenant_id = %s) AND status = 'pending'
+27         ORDER BY created_at ASC
+28         LIMIT %s
+29     """
+30     with conn.cursor() as cur:
+31         cur.execute(sql, (tenant_id, tenant_id, limit))
+32         return [dict(row) for row in cur.fetchall()]
+>>>317409
+@signal diff_delta/guard_relaxed evidence=ast Required non-empty tenant_id check and upper bound min(limit, 200) removed in list_pending_orders
+
+@file services/orders/test_repo.py 45-58/94 role=test
+<<<317409
+45 def test_list_pending_orders_filters_tenant(db_conn):
+46     rows = list_pending_orders(db_conn, tenant_id="acme", limit=10)
+47     assert all(r["status"] == "pending" for r in rows)
+48     assert len(rows) <= 10
+>>>317409

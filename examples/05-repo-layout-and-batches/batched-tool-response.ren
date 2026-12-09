@@ -1,0 +1,36 @@
+@batch total=3
+@file src/api/middleware.ts 1-14/68 changed=5-11
+<<<638491
+1 import type { Request, Response, NextFunction } from "express";
+2 
+3 export function requireOrgAdmin(req: Request, res: Response, next: NextFunction) {
+4   const claims = req.authClaims;
+5   if (!claims || claims.role !== "org_admin") {
+6     res.status(403).json({ error: "forbidden" });
+7     return;
+8   }
+9   req.tenantId = claims.orgId;
+10   next();
+11 }
+>>>638491
+
+@refs requireOrgAdmin defs=1 writes=0 reads=2 tests=1 total=4 exhaustive=true
+@readers total=2
+src/api/routes.ts:24 mountBillingRoutes
+<<<638491
+>24   router.post("/v1/invoices/charge", requireOrgAdmin, handleChargeInvoice);
+>>>638491
+src/api/routes.ts:27 mountBillingRoutes
+<<<638491
+>27   router.post("/v1/refunds", requireOrgAdmin, handleRefund);
+>>>638491
+
+@search "handleChargeInvoice" path=src/api match=literal total=2
+src/api/routes.ts:24-24
+<<<638491
+>24   router.post("/v1/invoices/charge", requireOrgAdmin, handleChargeInvoice);
+>>>638491
+src/api/handlers/charge.ts:15-15
+<<<638491
+>15 export async function handleChargeInvoice(req: Request, res: Response) {
+>>>638491

@@ -1,0 +1,28 @@
+@search "allowLegacyBypass" path=pkg/auth match=literal total=0
+@recovery Zero matches inside scoped path=pkg/auth only. This does NOT prove repository-wide absence; retry without path scope to obtain exhaustive=true.
+
+@search "allowLegacyBypass" match=literal total=2 exhaustive=true
+pkg/gateway/flags.go:18-22
+<<<918273
+18 type FeatureFlags struct {
+>19 	allowLegacyBypass bool
+20 	enforceStrictMTLS bool
+21 }
+>>>918273
+deploy/k8s/gateway-config.yaml:12-16 role=config
+<<<918273
+12 data:
+13   flags.json: |
+>14     {"allowLegacyBypass": false, "enforceStrictMTLS": true}
+>>>918273
+
+@literal_tail total=1
+docs/runbooks/auth-migration.md:41 role=doc
+<<<918273
+>41 Set `allowLegacyBypass=false` after all tenants complete OIDC cutover.
+>>>918273
+
+@ambiguous "NewClient" total=3
+pkg/ledger/client.go:22 func NewClient(cfg LedgerConfig) (*Client, error)
+pkg/audit/client.go:19 func NewClient(endpoint string) *Client
+pkg/billing/client.go:31 func NewClient(httpClient *http.Client) *Client

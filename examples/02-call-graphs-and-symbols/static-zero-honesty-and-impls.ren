@@ -1,0 +1,7 @@
+@symbol ProcessWebhookEvent pkg/webhooks/stripe.go:44-89 kind=method in=0 out=2 returns_error mutates_state=true
+@callers total=0 coverage=partial_static resolution=static
+@impls total=2
+pkg/webhooks/stripe.go:18 StripeProcessor
+pkg/webhooks/adyen.go:21 AdyenProcessor
+@state touches=db.webhook_events,cache.idempotency_keys lock=processor.mu
+@recovery Static call graph found 0 direct edges (partial_static); interface WebhookProcessor may be dispatched dynamically via registry map or DI container. Run @search for "ProcessWebhookEvent" or "StripeProcessor" before assuming unused.

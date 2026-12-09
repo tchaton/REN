@@ -1,0 +1,10 @@
+@symbol PostEntry pkg/ledger/store.go:63-94 kind=method in=5 out=2 returns_error mutates_state=true
+@callers total=5 shown=4 truncated guard_scope=local_body_only
+<- pkg/billing/invoice.go:25 Charge -> PostEntry local_guards_detected=none
+  <- pkg/api/handler.go:82 HandleInvoiceCharge -> Charge local_guards=requireAuth,requireTenantScope
+    <- pkg/api/router.go:34 RegisterBillingRoutes -> HandleInvoiceCharge local_guards=requireOrgMiddleware
+  <- pkg/api/webhook.go:41 HandlePaymentWebhook -> Charge local_guards_detected=none
+    <- pkg/api/router.go:49 RegisterWebhookRoutes -> HandlePaymentWebhook local_guards=verifyHMACSignature
+<- pkg/billing/refund.go:51 IssueRefund -> PostEntry local_guards=requireBillingRole
+  <- pkg/api/handler.go:129 HandleRefund -> IssueRefund local_guards=requireAuth,requireTenantScope
+@next Inspect remaining 1 caller via callers(symbol="PostEntry", offset=4)

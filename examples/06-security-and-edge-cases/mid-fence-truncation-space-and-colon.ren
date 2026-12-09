@@ -1,0 +1,15 @@
+@file pkg/ledger/reconcile.go 10-12/850 truncated
+<<<482917
+10 func (r *Reconciler) RunBatch(ctx context.Context, tenantID string) error {
+11 	rows, err := r.store.FetchUnreconciled(ctx, tenantID, 500)
+12 	if err != nil {
+[truncated]
+>>>482917
+
+@file pkg/ledger/reconcile.go:10-12/850 [prod] truncated
+<<<482917
+10 func (r *Reconciler) RunBatch(ctx context.Context, tenantID string) error {
+>11 	rows, err := r.store.FetchUnreconciled(ctx, tenantID, 500)
+12 	if err != nil {
+[truncated]
+>>>482917
